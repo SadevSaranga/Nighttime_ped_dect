@@ -24,6 +24,11 @@ def test_studio():
         process(*args, detector=detect)
 
     ns["process_clip"] = simulate
+    # Only the first four frames contain a reference person.
+    def reference():
+        frames = iter(range(18))
+        return lambda frame: [(107, 90, 157, 240)] if next(frames)<4 else []
+    ns["ssd_reference"] = reference
     with tempfile.TemporaryDirectory() as tmp:
         with patch("tempfile.mkdtemp", return_value=tmp):
             client = ns["make_app"](ns["PAGE"], "CPU").test_client()
@@ -35,6 +40,11 @@ def test_studio():
             writer.write(np.zeros((360, 640, 3), np.uint8))
         writer.release()
         for mode, width in (("single", 640), ("split", 1280), ("invalid", 0)):
+            if mode == "split":
+                def unavailable():
+                    raise RuntimeError("offline")
+                ns["ssd_reference"] = unavailable
+                ns["yolo_reference"] = lambda: lambda frame: []
             data = clip.read_bytes() if width else b"broken video"
             job = "/job/" + client.post("/begin").json["key"] + "/"
             for offset in range(0, len(data), 1024):
@@ -55,6 +65,15 @@ def test_studio():
             assert round(status["coverage"], 1) == 72.2
             assert round(status["confidence"], 1) == 88
             assert 0 < status["reliability"] < status["confidence"]
+            auto = status["agreement"]
+            assert auto["labelled"] == 18 and "labels" not in auto
+            if mode == "single":
+                assert auto["model"] == "SSDLite"
+                assert auto["tp"] == 3 and auto["fp"] == 10 and auto["fn"] == 1, auto
+                assert round(auto["accuracy"],1) == 38.9 and auto["recall"] == 75
+                assert round(auto["precision"],1) == 23.1 and round(auto["f1"],1) == 35.3
+            else:
+                assert auto["model"] == "YOLOv8n" and auto["fp"] == 13
             frame = client.get(job+"frame?i=4")
             assert frame.status_code == 200 and frame.data.startswith(b"\xff\xd8")
             assert client.get(job+"frame?i=18").status_code == 400
