@@ -11,7 +11,31 @@
 
 The player uses Colab's runtime iframe. Keep the notebook connected. If a source codec cannot be previewed, you can still try analysis. The result uses H.264 at the source's nominal frame rate with AAC audio when present. CSV coordinates refer to one original frame. A side-by-side video has twice the original width.
 
-For an offline smoke test, run `python test_studio.py` with NumPy, SciPy, OpenCV, Flask and FFmpeg available. The test uses simulated detections and checks tracking and file handling independently of YOLO.
+### Accuracy, precision, recall and F1
+
+Choose **Add labels CSV** before analysis for automatic scoring, or **Load labels CSV** afterwards. Without labels, the four scores show a dash. Choose **Review frames** after analysis to open the original frame at the playback position. Drag a box around every pedestrian, then select **Save frame**. Use **No pedestrians** for verified empty frames. Skip uncertain frames and use **Exclude frame** to remove a saved frame. Scores update after each save. Download your annotations with **Save labels** before running another analysis.
+
+Use a UTF-8 CSV up to 3 MB, one row per person, with zero-based frame numbers and top-left and bottom-right corners in original video pixels. An empty frame has four blank coordinates. For example,
+
+```csv
+frame,x1,y1,x2,y2
+0,32,50,83,180
+0,144,40,198,186
+1,,,,
+```
+
+Only labelled frames count. Both observed and virtual boxes are evaluated once, even in side-by-side mode. Each prediction can match one ground-truth box at an intersection over union of at least 0.50. A match is a true positive (TP), an unmatched prediction is a false positive (FP), and a missed pedestrian is a false negative (FN).
+
+- **Frame accuracy** is the share of reviewed frames with zero false positives and zero false negatives, including correctly empty frames.
+- **Precision** is TP / (TP + FP).
+- **Recall** is TP / (TP + FN).
+- **F1** is 2 TP / (2 TP + FP + FN).
+
+The last three scores pool boxes across reviewed frames. A zero denominator displays a dash. Ground truth must come from independent observations. The tracking CSV and reliability percentages cannot establish correctness. For research, select representative frames in advance and label them independently of the predictions.
+
+The Colab runtime retains the source video for frame review until you start the next job in that player or delete the runtime.
+
+For an offline smoke test, run `python test_studio.py` with NumPy, SciPy, OpenCV, Flask and FFmpeg available. The test uses simulated detections and checks tracking, scoring and file handling independently of YOLO.
 
 ## Original command-line demo
 

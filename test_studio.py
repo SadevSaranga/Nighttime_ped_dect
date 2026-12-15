@@ -51,6 +51,29 @@ def test_studio():
                 break
             assert status["stage"] == "Ready", status
             assert status["seen"] == 3 and status["virtual"] == 10, status
+            frame = client.get(job+"frame?i=4")
+            assert frame.status_code == 200 and frame.data.startswith(b"\xff\xd8")
+            assert client.get(job+"frame?i=18").status_code == 400
+            header = "frame,x1,y1,x2,y2\n"
+
+            def evaluate(lines):
+                response = client.post(job+"evaluate", data=header+lines)
+                assert response.status_code == 200, response.data
+                return response.json
+
+            # One empty frame, one observation, one virtual match, one false alarm
+            # and two missed people. Unlabelled frames must never affect the scores.
+            m = evaluate("0,,,,\n1,104,90,154,240\n4,112,90,162,240\n"
+                         "5,,,,\n17,10,20,40,120\n17,80,20,120,140\n")
+            assert (m["labelled"],m["tp"],m["fp"],m["fn"]) == (5,2,1,2)
+            assert m["accuracy"] == 60 and m["recall"] == 50
+            assert round(m["precision"],1) == 66.7 and round(m["f1"],1) == 57.1
+            empty = evaluate("17,,,,\n")
+            assert empty["accuracy"] == 100
+            assert all(empty[k] is None for k in ("precision","recall","f1"))
+            assert evaluate("1,104,90,154,240\n1,105,90,155,240\n")["fn"] == 1
+            for invalid in ("18,,,,", "0,5,5,2,4", "1,,,,\n1,1,2,3,4", "1,1,2,641,4"):
+                assert client.post(job+"evaluate",data=header+invalid).status_code == 400
             with client.get(job+"tracks.csv?save") as response:
                 rows = response.data.decode().splitlines()
                 assert len(rows) == 14 and "OBSERVED" in rows[1] and "VIRTUAL" in rows[-1]
