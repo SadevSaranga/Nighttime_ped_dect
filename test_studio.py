@@ -51,6 +51,10 @@ def test_studio():
                 break
             assert status["stage"] == "Ready", status
             assert status["seen"] == 3 and status["virtual"] == 10, status
+            assert (status["observed_boxes"], status["virtual_boxes"]) == (3, 10)
+            assert round(status["coverage"], 1) == 72.2
+            assert round(status["confidence"], 1) == 88
+            assert 0 < status["reliability"] < status["confidence"]
             frame = client.get(job+"frame?i=4")
             assert frame.status_code == 200 and frame.data.startswith(b"\xff\xd8")
             assert client.get(job+"frame?i=18").status_code == 400

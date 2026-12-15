@@ -13,7 +13,9 @@ The player uses Colab's runtime iframe. Keep the notebook connected. If a source
 
 ### Accuracy, precision, recall and F1
 
-Choose **Add labels CSV** before analysis for automatic scoring, or **Load labels CSV** afterwards. Without labels, the four scores show a dash. Choose **Review frames** after analysis to open the original frame at the playback position. Drag a box around every pedestrian, then select **Save frame**. Use **No pedestrians** for verified empty frames. Skip uncertain frames and use **Exclude frame** to remove a saved frame. Scores update after each save. Download your annotations with **Save labels** before running another analysis.
+**Video summary** appears after every analysis. It shows mean detector confidence across observed boxes, mean virtual score across predicted boxes, the percentage of frames with any track, and the total number of boxes across all frames. These figures describe tracker output, not detection accuracy.
+
+**Ground truth evaluation** shows the four evaluation scores once labels are available. Choose **Add labels CSV** before analysis for automatic scoring, or **Load labels CSV** afterwards. Choose **Review frames** after analysis to open the original frame at the playback position. Drag a box around every pedestrian, then select **Save frame**. Use **No pedestrians** for verified empty frames. Skip uncertain frames and use **Exclude frame** to remove a saved frame. Scores update after each save. Download your annotations with **Save labels** before running another analysis.
 
 Use a UTF-8 CSV up to 3 MB, one row per person, with zero-based frame numbers and top-left and bottom-right corners in original video pixels. An empty frame has four blank coordinates. For example,
 
@@ -31,7 +33,7 @@ Only labelled frames count. Both observed and virtual boxes are evaluated once, 
 - **Recall** is TP / (TP + FN).
 - **F1** is 2 TP / (2 TP + FP + FN).
 
-The last three scores pool boxes across reviewed frames. A zero denominator displays a dash. Ground truth must come from independent observations. The tracking CSV and reliability percentages cannot establish correctness. For research, select representative frames in advance and label them independently of the predictions.
+The last three scores pool boxes across reviewed frames. If a denominator is zero, the panel explains which data is missing. Ground truth must come from independent observations. The tracking CSV and reliability percentages cannot establish correctness. For research, select representative frames in advance and label them independently of the predictions.
 
 The Colab runtime retains the source video for frame review until you start the next job in that player or delete the runtime.
 
