@@ -1,6 +1,19 @@
 # SATEF: Virtual pedestrian bounding boxes during headlight glare
 
-## What this version demonstrates
+## Run in Google Colab
+
+1. Open [Google Colab](https://colab.research.google.com/) and choose **File → Upload notebook**. Select **[SATEF_Studio.ipynb](SATEF_Studio.ipynb)**. This single file includes the application. The older launcher and ZIP are unnecessary.
+2. Select **Runtime → Change runtime type → T4 GPU** if available. Choose **Runtime → Run all** and wait for the player below the last cell.
+3. Drop in the original video or click **Choose video**. Choose **Tracking** for a single annotated view or **Side by side** for observed tracks on the left and all tracks on the right. Select **Analyse video**.
+4. Play the result in the same panel. Save the **MP4** and **CSV** before starting another analysis or disconnecting. The next upload replaces the previous job in the runtime.
+
+**Fast** uses YOLO11n at 640. **Detail** uses YOLO11s at 960. Both use the detection notebook's Kalman tracker with two confirmations, up to four seconds of prediction during glare and one second otherwise. Each frame is processed. Green percentages show detector confidence. Amber dashed boxes carry an uncalibrated retention score. The two frame counts can overlap when different people have different tracking states.
+
+The player uses Colab's runtime iframe. Keep the notebook connected. If a source codec cannot be previewed, you can still try analysis. The result uses H.264 at the source's nominal frame rate with AAC audio when present. CSV coordinates refer to one original frame. A side-by-side video has twice the original width.
+
+For an offline smoke test, run `python test_studio.py` with NumPy, SciPy, OpenCV, Flask and FFmpeg available. The test uses simulated detections and checks tracking and file handling independently of YOLO.
+
+## Original command-line demo
 
 A pedestrian is first observed by an image detector. If the next video frames do not provide a matching observation, the system continues drawing an **amber dashed VIRTUAL box** near the extrapolated position. The position is updated from the last measured centre displacement (constant-velocity model). A **reliability percentage** appears above **every** box, including currently observed green boxes.
 
@@ -8,11 +21,7 @@ A pedestrian is first observed by an image detector. If the next video frames do
 - **Amber / VIRTUAL**: a historical detection extrapolated forward; this is **not** a confirmed sighting or a new YOLO detection.
 - Virtual boxes are displayed for at most `--virtual-seconds` (default 4.2 s), even when their confidence is low; they then expire. The score decreases as time since observation and motion uncertainty increase.
 - The confidence shown for an OBSERVED box is a detector confidence. The percentage shown for VIRTUAL is a **heuristic reliability score**; it has **not** been statistically calibrated, so do not call it probability or accuracy.
-- **The preview MP4 in this folder was processed with the OpenCV HOG detector, not YOLO**, since YOLO weights were not available in this local environment. Use the Colab notebook to run the same algorithm with pretrained YOLO on Google hardware. The HOG preview has false positives in the glare and some vehicles; it is a demonstration of the box-persistence logic, not validated pedestrian detection.
-
-## Run on Google Colab with YOLO
-
-Upload `SATEF_YOLO_Virtual_Boxes_Colab.ipynb` to https://colab.research.google.com and run each cell. You will be asked to upload an MP4; the result downloads automatically.
+- The included preview frames illustrate the original HOG demonstration. They can include false positives in glare and on vehicles.
 
 ## Run locally
 
